@@ -1,0 +1,47 @@
+name: Deploy pe Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test --if-present
+      - run: npm run build --if-present
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Secretele Vercel lipsesc încă
+        if: ${{ env.VERCEL_TOKEN == '' }}
+        run: echo "::notice::Deploy sărit - secretele Vercel se adaugă la laborator."
+      - uses: actions/checkout@v4
+        if: ${{ env.VERCEL_TOKEN != '' }}
+      - name: Instalează Vercel CLI
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: npm install --global vercel@latest
+      - name: Ia setările proiectului de pe Vercel
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Construiește pentru Vercel
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Publică pe Vercel
+        if: ${{ env.VERCEL_TOKEN != '' }}
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
