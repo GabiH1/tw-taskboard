@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TW Study &amp; Task Board</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Tehnologii Web · Demo Project</p>
+          <h1>Study &amp; Task Board</h1>
+        </div>
+        <button id="theme-toggle" class="btn btn-secondary" type="button" aria-label="Schimbă tema">
+          Temă: Luminos
+        </button>
+      </header>
+
+      <section class="stats" aria-label="Statistici">
+        <div class="stat-card">
+          <span class="stat-label">Total</span>
+          <strong id="stat-total" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Finalizate</span>
+          <strong id="stat-done" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Progres</span>
+          <strong id="stat-progress" class="stat-value">0%</strong>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Adaugă sarcină">
+        <form id="task-form" class="task-form">
+          <input
+            id="task-input"
+            type="text"
+            placeholder="Ex: Pregătește deploy pe Vercel cu GitHub Actions"
+            maxlength="120"
+            required
+          />
+          <select id="task-category" aria-label="Categorie">
+            <option value="Lab">Lab</option>
+            <option value="Proiect">Proiect</option>
+            <option value="Examen">Examen</option>
+          </select>
+          <button class="btn btn-primary" type="submit">Adaugă</button>
+        </form>
+
+        <div class="filters" role="group" aria-label="Filtrează sarcinile">
+          <button class="filter-btn active" data-filter="all" type="button">Toate</button>
+          <button class="filter-btn" data-filter="active" type="button">Active</button>
+          <button class="filter-btn" data-filter="completed" type="button">Finalizate</button>
+        </div>
+
+        <ul id="task-list" class="task-list"></ul>
+        <p id="empty-state" class="empty-state" hidden>Nicio sarcină în această categorie.</p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
