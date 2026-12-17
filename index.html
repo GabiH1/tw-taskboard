@@ -3,63 +3,305 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TW Study &amp; Task Board</title>
+    <title>MiniJoburi — Joburi de câteva ore sau zile</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main class="container">
-      <header class="header">
-        <div>
-          <p class="eyebrow">Tehnologii Web · Demo Project</p>
-          <h1>Study &amp; Task Board</h1>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">MJ</span>
+          <div>
+            <h1>MiniJoburi</h1>
+            <p class="subtitle">Joburi de câteva ore sau zile, de la persoane fizice și companii</p>
+          </div>
         </div>
-        <button id="theme-toggle" class="btn btn-secondary" type="button" aria-label="Schimbă tema">
-          Temă: Luminos
-        </button>
-      </header>
+        <div class="topbar-actions">
+          <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Schimbă tema">
+            Temă: Luminos
+          </button>
+          <button id="open-post-modal" class="btn btn-primary" type="button">
+            + Publică un minijob
+          </button>
+        </div>
+      </div>
+    </header>
 
-      <section class="stats" aria-label="Statistici">
+    <main class="container main-content">
+      <section class="stats-grid" aria-label="Statistici platformă">
         <div class="stat-card">
-          <span class="stat-label">Total</span>
+          <span class="stat-label">Minijoburi active</span>
           <strong id="stat-total" class="stat-value">0</strong>
+          <span id="stat-breakdown" class="stat-hint">0 pers. fizice · 0 companii</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Finalizate</span>
-          <strong id="stat-done" class="stat-value">0</strong>
+          <span class="stat-label">Câștig mediu estimat</span>
+          <strong id="stat-avg-pay" class="stat-value">0 RON</strong>
+          <span class="stat-hint">pe misiune / tură</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Progres</span>
-          <strong id="stat-progress" class="stat-value">0%</strong>
+          <span class="stat-label">Aplicațiile tale</span>
+          <strong id="stat-applied" class="stat-value">0</strong>
+          <span id="stat-saved" class="stat-hint">0 salvate</span>
         </div>
       </section>
 
-      <section class="panel" aria-label="Adaugă sarcină">
-        <form id="task-form" class="task-form">
+      <section class="controls-panel" aria-label="Căutare și filtrare">
+        <div class="tabs" role="tablist" aria-label="Vizualizări">
+          <button class="tab-btn active" data-tab="all" role="tab" aria-selected="true" type="button">
+            Toate anunțurile
+          </button>
+          <button class="tab-btn" data-tab="saved" role="tab" aria-selected="false" type="button">
+            Salvate (<span id="tab-saved-count">0</span>)
+          </button>
+          <button class="tab-btn" data-tab="applied" role="tab" aria-selected="false" type="button">
+            Aplicațiile mele (<span id="tab-applied-count">0</span>)
+          </button>
+        </div>
+
+        <div class="search-row">
           <input
-            id="task-input"
-            type="text"
-            placeholder="Ex: Pregătește deploy pe Vercel cu GitHub Actions"
-            maxlength="120"
-            required
+            id="search-input"
+            type="search"
+            placeholder="Caută după titlu, oraș, activitate (ex: mutare, promoter, remote, gazon)..."
           />
-          <select id="task-category" aria-label="Categorie">
-            <option value="Lab">Lab</option>
-            <option value="Proiect">Proiect</option>
-            <option value="Examen">Examen</option>
+          <select id="sort-select" aria-label="Sortare">
+            <option value="newest">Cele mai noi</option>
+            <option value="pay-desc">Plată descrescătoare</option>
+            <option value="shortest">Durată cea mai scurtă</option>
           </select>
-          <button class="btn btn-primary" type="submit">Adaugă</button>
-        </form>
-
-        <div class="filters" role="group" aria-label="Filtrează sarcinile">
-          <button class="filter-btn active" data-filter="all" type="button">Toate</button>
-          <button class="filter-btn" data-filter="active" type="button">Active</button>
-          <button class="filter-btn" data-filter="completed" type="button">Finalizate</button>
         </div>
 
-        <ul id="task-list" class="task-list"></ul>
-        <p id="empty-state" class="empty-state" hidden>Nicio sarcină în această categorie.</p>
+        <div class="filters-row">
+          <select id="filter-poster" aria-label="Tip angajator">
+            <option value="all">Toți angajatorii</option>
+            <option value="individual">Persoană fizică</option>
+            <option value="company">Companie</option>
+          </select>
+
+          <select id="filter-duration" aria-label="Durată">
+            <option value="all">Orice durată</option>
+            <option value="hours">Câteva ore</option>
+            <option value="days">1–3 zile</option>
+            <option value="week">4–7 zile</option>
+          </select>
+
+          <select id="filter-category" aria-label="Categorie">
+            <option value="all">Toate categoriile</option>
+          </select>
+
+          <select id="filter-city" aria-label="Oraș">
+            <option value="all">Toate orașele</option>
+          </select>
+
+          <button id="reset-filters" class="btn btn-ghost btn-sm" type="button">
+            Resetează
+          </button>
+        </div>
       </section>
+
+      <div class="results-bar">
+        <p id="results-count" class="results-count">0 minijoburi găsite</p>
+      </div>
+
+      <section id="jobs-grid" class="jobs-grid" aria-live="polite"></section>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <h3>Niciun minijob nu corespunde filtrelor</h3>
+        <p>Încearcă să ștergi un filtru sau publică chiar tu un anunț nou.</p>
+      </div>
     </main>
+
+    <!-- Modal: Publică un minijob -->
+    <div id="post-modal" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="post-modal-title">
+        <div class="modal-header">
+          <h2 id="post-modal-title">Publică un minijob</h2>
+          <button class="icon-btn" data-close-modal="post-modal" type="button" aria-label="Închide">
+            ✕
+          </button>
+        </div>
+        <form id="post-form" class="modal-form">
+          <div class="field-group">
+            <label for="post-title">Titlul anunțului *</label>
+            <input
+              id="post-title"
+              name="title"
+              type="text"
+              placeholder="Ex: Ajutor descărcat marfă sau Babysitting 4 ore"
+              maxlength="100"
+              required
+            />
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="post-poster-type">Tip angajator *</label>
+              <select id="post-poster-type" name="posterType">
+                <option value="individual">Persoană fizică</option>
+                <option value="company">Companie</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="post-poster-name">Nume / Firmă *</label>
+              <input
+                id="post-poster-name"
+                name="posterName"
+                type="text"
+                placeholder="Ex: Alex P. sau Bistro Nord SRL"
+                maxlength="60"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="post-category">Categorie *</label>
+              <select id="post-category" name="category"></select>
+            </div>
+            <div class="field-group">
+              <label for="post-city">Oraș (sau Remote) *</label>
+              <input
+                id="post-city"
+                name="city"
+                type="text"
+                placeholder="Ex: București, Cluj-Napoca, Remote"
+                maxlength="40"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="post-duration-value">Durată *</label>
+              <div class="inline-pair">
+                <input
+                  id="post-duration-value"
+                  name="durationValue"
+                  type="number"
+                  min="1"
+                  max="14"
+                  value="4"
+                  required
+                />
+                <select id="post-duration-unit" name="durationUnit" aria-label="Unitate durată">
+                  <option value="hours">ore</option>
+                  <option value="days">zile</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="post-pay-amount">Plată (RON) *</label>
+              <div class="inline-pair">
+                <input
+                  id="post-pay-amount"
+                  name="payAmount"
+                  type="number"
+                  min="20"
+                  step="5"
+                  value="200"
+                  required
+                />
+                <select id="post-pay-unit" name="payUnit" aria-label="Tip plată">
+                  <option value="total">total</option>
+                  <option value="hour">pe oră</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="post-schedule">Când are loc (interval / dată)</label>
+            <input
+              id="post-schedule"
+              name="schedule"
+              type="text"
+              placeholder="Ex: Mâine, 14:00 – 18:00 sau Weekendul acesta"
+              maxlength="80"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="post-description">Descriere scurtă *</label>
+            <textarea
+              id="post-description"
+              name="description"
+              rows="3"
+              placeholder="Ce presupune jobul, ce oferi (echipament, masă, transport) și cum se face plata..."
+              maxlength="500"
+              required
+            ></textarea>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="post-urgent" name="urgent" type="checkbox" />
+            <span>Marchează ca <strong>Urgent</strong> (pentru azi / următoarele 48h)</span>
+          </label>
+
+          <p id="post-error" class="form-error" hidden></p>
+
+          <div class="modal-actions">
+            <button class="btn btn-ghost" data-close-modal="post-modal" type="button">Anulează</button>
+            <button class="btn btn-primary" type="submit">Publică anunțul</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Detalii job & Aplicare rapidă -->
+    <div id="detail-modal" class="modal-backdrop" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+        <div class="modal-header">
+          <div>
+            <div id="detail-badges" class="badges-row"></div>
+            <h2 id="detail-title">Detalii minijob</h2>
+          </div>
+          <button class="icon-btn" data-close-modal="detail-modal" type="button" aria-label="Închide">
+            ✕
+          </button>
+        </div>
+
+        <div id="detail-body" class="detail-body"></div>
+
+        <div id="apply-section" class="apply-section">
+          <h3>Aplică rapid</h3>
+          <form id="apply-form" class="modal-form">
+            <div class="form-row-2">
+              <div class="field-group">
+                <label for="apply-name">Numele tău *</label>
+                <input id="apply-name" name="applicantName" type="text" placeholder="Ex: Maria Popescu" required />
+              </div>
+              <div class="field-group">
+                <label for="apply-contact">Telefon sau email *</label>
+                <input id="apply-contact" name="contact" type="text" placeholder="Ex: 07xx xxx xxx" required />
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="apply-message">Mesaj și disponibilitate *</label>
+              <textarea
+                id="apply-message"
+                name="message"
+                rows="2"
+                placeholder="Spune pe scurt de ce ești potrivit și la ce oră poți începe..."
+                required
+              ></textarea>
+            </div>
+            <p id="apply-error" class="form-error" hidden></p>
+            <div class="modal-actions">
+              <button class="btn btn-ghost" data-close-modal="detail-modal" type="button">Închide</button>
+              <button class="btn btn-primary" type="submit">Trimite aplicația</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="applied-confirmation" class="applied-box" hidden></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
