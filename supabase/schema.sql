@@ -3,6 +3,7 @@
 -- Este idempotent: îl poți rula din nou fără să dubleze datele.
 
 create extension if not exists pgcrypto;
+create schema if not exists private;
 
 -- =============================================================================
 -- 1. PROFILES (profil minimal sincronizat cu auth.users)
@@ -19,20 +20,26 @@ alter table public.profiles enable row level security;
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
   on public.profiles for select
-  using (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id);
 
 drop policy if exists "profiles_insert_own" on public.profiles;
 create policy "profiles_insert_own"
   on public.profiles for insert
-  with check (auth.uid() = id);
+  to authenticated
+  with check ((select auth.uid()) = id);
 
 drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own"
   on public.profiles for update
-  using (auth.uid() = id)
-  with check (auth.uid() = id);
+  to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
 
-create or replace function public.handle_new_user()
+drop trigger if exists on_auth_user_created on auth.users;
+drop function if exists public.handle_new_user();
+
+create or replace function private.handle_new_user()
 returns trigger
 language plpgsql
 security definer set search_path = ''
@@ -45,10 +52,11 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
+revoke execute on function private.handle_new_user() from public, anon, authenticated;
+
 create trigger on_auth_user_created
   after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+  for each row execute procedure private.handle_new_user();
 
 -- =============================================================================
 -- 2. JOBS (anunțuri de minijoburi)
@@ -81,23 +89,27 @@ alter table public.jobs enable row level security;
 drop policy if exists "jobs_select_public" on public.jobs;
 create policy "jobs_select_public"
   on public.jobs for select
+  to anon, authenticated
   using (true);
 
 drop policy if exists "jobs_insert_authenticated_owner" on public.jobs;
 create policy "jobs_insert_authenticated_owner"
   on public.jobs for insert
-  with check (auth.uid() is not null and auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "jobs_update_owner" on public.jobs;
 create policy "jobs_update_owner"
   on public.jobs for update
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "jobs_delete_owner" on public.jobs;
 create policy "jobs_delete_owner"
   on public.jobs for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 -- =============================================================================
 -- 3. APPLICATIONS (aplicări reale la minijoburi)
@@ -122,49 +134,53 @@ alter table public.applications enable row level security;
 drop policy if exists "applications_select_applicant_or_owner" on public.applications;
 create policy "applications_select_applicant_or_owner"
   on public.applications for select
+  to authenticated
   using (
-    auth.uid() = applicant_id
+    (select auth.uid()) = applicant_id
     or exists (
       select 1 from public.jobs
       where jobs.id = applications.job_id
-        and jobs.user_id = auth.uid()
+        and jobs.user_id = (select auth.uid())
     )
   );
 
 drop policy if exists "applications_insert_non_owner" on public.applications;
 create policy "applications_insert_non_owner"
   on public.applications for insert
+  to authenticated
   with check (
-    auth.uid() = applicant_id
+    (select auth.uid()) = applicant_id
     and not exists (
       select 1 from public.jobs
       where jobs.id = applications.job_id
-        and jobs.user_id = auth.uid()
+        and jobs.user_id = (select auth.uid())
     )
   );
 
 drop policy if exists "applications_update_job_owner" on public.applications;
 create policy "applications_update_job_owner"
   on public.applications for update
+  to authenticated
   using (
     exists (
       select 1 from public.jobs
       where jobs.id = applications.job_id
-        and jobs.user_id = auth.uid()
+        and jobs.user_id = (select auth.uid())
     )
   )
   with check (
     exists (
       select 1 from public.jobs
       where jobs.id = applications.job_id
-        and jobs.user_id = auth.uid()
+        and jobs.user_id = (select auth.uid())
     )
   );
 
 drop policy if exists "applications_delete_applicant" on public.applications;
 create policy "applications_delete_applicant"
   on public.applications for delete
-  using (auth.uid() = applicant_id);
+  to authenticated
+  using ((select auth.uid()) = applicant_id);
 
 -- =============================================================================
 -- 4. SAVED JOBS (favorite sincronizate pe cont)
@@ -176,25 +192,37 @@ create table if not exists public.saved_jobs (
   primary key (user_id, job_id)
 );
 
+create index if not exists idx_saved_jobs_job_id on public.saved_jobs (job_id);
+
 alter table public.saved_jobs enable row level security;
 
 drop policy if exists "saved_jobs_select_own" on public.saved_jobs;
 create policy "saved_jobs_select_own"
   on public.saved_jobs for select
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 drop policy if exists "saved_jobs_insert_own" on public.saved_jobs;
 create policy "saved_jobs_insert_own"
   on public.saved_jobs for insert
-  with check (auth.uid() = user_id);
+  to authenticated
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "saved_jobs_delete_own" on public.saved_jobs;
 create policy "saved_jobs_delete_own"
   on public.saved_jobs for delete
-  using (auth.uid() = user_id);
+  to authenticated
+  using ((select auth.uid()) = user_id);
 
 -- =============================================================================
--- 5. SEED INIȚIAL (idempotent: inserează doar dacă tabela jobs este goală)
+-- 5. DATA API GRANTS (acces explicit pentru rolurile anon și authenticated)
+-- =============================================================================
+grant usage on schema public to anon, authenticated;
+grant select on public.jobs to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.jobs, public.applications, public.saved_jobs to authenticated;
+
+-- =============================================================================
+-- 6. SEED INIȚIAL (idempotent: inserează doar dacă tabela jobs este goală)
 -- =============================================================================
 insert into public.jobs (
   title,
