@@ -38,6 +38,7 @@ function mapAuthUser(rawUser) {
   if (!rawUser) return null;
   const fullName =
     rawUser.user_metadata?.full_name ||
+    rawUser.user_metadata?.name ||
     rawUser.email?.split('@')[0] ||
     'Utilizator';
   return {
@@ -98,6 +99,7 @@ export async function signUp({ email, password, fullName }) {
       email: cleanEmail,
       password,
       options: {
+        emailRedirectTo: window.location.origin,
         data: { full_name: cleanName }
       }
     });
@@ -150,6 +152,34 @@ export async function signIn({ email, password }) {
   };
   writeLocal(STORAGE_KEYS.demoUser, demoUser);
   return { user: demoUser };
+}
+
+export async function signInWithGoogle() {
+  if (isSupabaseConfigured) {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin
+      }
+    });
+    if (error) {
+      if (/provider is not enabled|unsupported provider/i.test(error.message)) {
+        throw new Error(
+          'Conectarea cu Google nu este activată încă în Supabase (Authentication → Providers → Google).'
+        );
+      }
+      throw new Error(error.message);
+    }
+    return { redirected: true, url: data?.url || null };
+  }
+
+  const demoUser = {
+    id: makeDemoUserId('demo-google@minijobs.local'),
+    email: 'demo-google@minijobs.local',
+    fullName: 'Utilizator Google'
+  };
+  writeLocal(STORAGE_KEYS.demoUser, demoUser);
+  return { redirected: false, user: demoUser };
 }
 
 export async function signOut() {

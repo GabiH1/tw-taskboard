@@ -6,6 +6,7 @@ import {
   onAuthChange,
   publishJob,
   signIn,
+  signInWithGoogle,
   signOut,
   signUp,
   submitApplication,
@@ -84,6 +85,7 @@ const themeToggle = document.querySelector('#theme-toggle');
 
 const authModal = document.querySelector('#auth-modal');
 const authTabs = document.querySelectorAll('.auth-tab');
+const googleAuthBtn = document.querySelector('#google-auth-btn');
 const authForm = document.querySelector('#auth-form');
 const authNameGroup = document.querySelector('#auth-name-group');
 const authNameInput = document.querySelector('#auth-name');
@@ -736,6 +738,32 @@ for (const tab of authTabs) {
   tab.addEventListener('click', () => setAuthMode(tab.dataset.authMode));
 }
 
+googleAuthBtn.addEventListener('click', async () => {
+  authError.hidden = true;
+  authSuccess.hidden = true;
+  const labelSpan = googleAuthBtn.querySelector('span');
+  const originalLabel = labelSpan ? labelSpan.textContent : '';
+  googleAuthBtn.disabled = true;
+  if (labelSpan) labelSpan.textContent = 'Se redirecționează...';
+
+  try {
+    const result = await signInWithGoogle();
+    if (!result.redirected && result.user) {
+      currentUser = result.user;
+      closeModal('auth-modal');
+      await refreshData();
+      showToast('Autentificat cu Google!');
+      await resumePendingAction();
+    }
+  } catch (err) {
+    authError.textContent = err.message || 'Conectarea cu Google a eșuat.';
+    authError.hidden = false;
+  } finally {
+    googleAuthBtn.disabled = false;
+    if (labelSpan) labelSpan.textContent = originalLabel || 'Continuă cu Google';
+  }
+});
+
 detailLoginBtn.addEventListener('click', () => {
   pendingAction = activeJobId ? { type: 'apply', jobId: activeJobId } : null;
   closeModal('detail-modal');
@@ -887,9 +915,22 @@ ownerDeleteJobBtn.addEventListener('click', async () => {
   }
 });
 
+function handleAuthRedirectError() {
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashRaw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+  const hashParams = new URLSearchParams(hashRaw);
+  const errorDesc = searchParams.get('error_description') || hashParams.get('error_description');
+
+  if (errorDesc) {
+    showToast(`Autentificare: ${errorDesc.replace(/\+/g, ' ')}`);
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
+
 async function init() {
   populateCategoryOptions();
   applyTheme(localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY) || 'light');
+  handleAuthRedirectError();
   currentUser = await getCurrentUser();
   await refreshData();
 
