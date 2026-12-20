@@ -17,15 +17,31 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button id="theme-toggle" class="btn btn-ghost" type="button" aria-label="Schimbă tema">
+          <button id="theme-toggle" class="btn btn-ghost btn-sm" type="button" aria-label="Schimbă tema">
             Temă: Luminos
           </button>
-          <button id="open-post-modal" class="btn btn-primary" type="button">
+          <div id="user-pill" class="user-pill" hidden>
+            <span id="user-name" class="user-name"></span>
+            <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Ieșire</button>
+          </div>
+          <button id="open-auth-modal" class="btn btn-ghost btn-sm" type="button">
+            Autentificare
+          </button>
+          <button id="open-post-modal" class="btn btn-primary btn-sm" type="button">
             + Publică un minijob
           </button>
         </div>
       </div>
     </header>
+
+    <div id="mode-banner" class="mode-banner" hidden>
+      <div class="container mode-banner-inner">
+        <span>
+          <strong>Mod demo local</strong> — adaugă <code>VITE_SUPABASE_URL</code> și
+          <code>VITE_SUPABASE_ANON_KEY</code> pentru baza de date live și autentificare reală.
+        </span>
+      </div>
+    </div>
 
     <main class="container main-content">
       <section class="stats-grid" aria-label="Statistici platformă">
@@ -56,6 +72,9 @@
           </button>
           <button class="tab-btn" data-tab="applied" role="tab" aria-selected="false" type="button">
             Aplicațiile mele (<span id="tab-applied-count">0</span>)
+          </button>
+          <button class="tab-btn" data-tab="my-jobs" role="tab" aria-selected="false" type="button">
+            Anunțurile mele (<span id="tab-myjobs-count">0</span>)
           </button>
         </div>
 
@@ -101,16 +120,61 @@
       </section>
 
       <div class="results-bar">
-        <p id="results-count" class="results-count">0 minijoburi găsite</p>
+        <p id="results-count" class="results-count">Se încarcă anunțurile...</p>
       </div>
 
       <section id="jobs-grid" class="jobs-grid" aria-live="polite"></section>
 
       <div id="empty-state" class="empty-state" hidden>
-        <h3>Niciun minijob nu corespunde filtrelor</h3>
-        <p>Încearcă să ștergi un filtru sau publică chiar tu un anunț nou.</p>
+        <h3 id="empty-title">Niciun minijob nu corespunde filtrelor</h3>
+        <p id="empty-desc">Încearcă să ștergi un filtru sau publică chiar tu un anunț nou.</p>
       </div>
     </main>
+
+    <!-- Modal: Autentificare / Înregistrare -->
+    <div id="auth-modal" class="modal-backdrop" hidden>
+      <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-header">
+          <div>
+            <h2 id="auth-modal-title">Cont MiniJoburi</h2>
+            <p class="modal-subtitle">Autentifică-te pentru a publica anunțuri, a aplica și a gestiona candidații.</p>
+          </div>
+          <button class="icon-btn" data-close-modal="auth-modal" type="button" aria-label="Închide">
+            ✕
+          </button>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" data-auth-mode="login" type="button">Intră în cont</button>
+          <button class="auth-tab" data-auth-mode="signup" type="button">Creează cont</button>
+        </div>
+
+        <form id="auth-form" class="modal-form">
+          <div id="auth-name-group" class="field-group" hidden>
+            <label for="auth-name">Nume complet *</label>
+            <input id="auth-name" name="fullName" type="text" placeholder="Ex: Gabriel Popescu" maxlength="60" />
+          </div>
+
+          <div class="field-group">
+            <label for="auth-email">Email *</label>
+            <input id="auth-email" name="email" type="email" placeholder="ex: nume@student.ro" required />
+          </div>
+
+          <div class="field-group">
+            <label for="auth-password">Parolă * (minim 6 caractere)</label>
+            <input id="auth-password" name="password" type="password" minlength="6" placeholder="••••••••" required />
+          </div>
+
+          <p id="auth-error" class="form-error" hidden></p>
+          <p id="auth-success" class="form-success" hidden></p>
+
+          <div class="modal-actions">
+            <button class="btn btn-ghost" data-close-modal="auth-modal" type="button">Anulează</button>
+            <button id="auth-submit-btn" class="btn btn-primary" type="submit">Intră în cont</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <!-- Modal: Publică un minijob -->
     <div id="post-modal" class="modal-backdrop" hidden>
@@ -245,13 +309,13 @@
 
           <div class="modal-actions">
             <button class="btn btn-ghost" data-close-modal="post-modal" type="button">Anulează</button>
-            <button class="btn btn-primary" type="submit">Publică anunțul</button>
+            <button id="post-submit-btn" class="btn btn-primary" type="submit">Publică anunțul</button>
           </div>
         </form>
       </div>
     </div>
 
-    <!-- Modal: Detalii job & Aplicare rapidă -->
+    <!-- Modal: Detalii job, Aplicare rapidă & Inbox angajator -->
     <div id="detail-modal" class="modal-backdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
         <div class="modal-header">
@@ -266,7 +330,19 @@
 
         <div id="detail-body" class="detail-body"></div>
 
-        <div id="apply-section" class="apply-section">
+        <!-- Nelogat -->
+        <div id="apply-auth-prompt" class="auth-prompt-box" hidden>
+          <p>Pentru a aplica la acest minijob, intră în contul tău sau creează unul în 20 de secunde.</p>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" data-close-modal="detail-modal" type="button">Închide</button>
+            <button id="detail-login-btn" class="btn btn-primary" type="button">
+              Autentifică-te pentru a aplica
+            </button>
+          </div>
+        </div>
+
+        <!-- Candidat: formular aplicare -->
+        <div id="apply-section" class="apply-section" hidden>
           <h3>Aplică rapid</h3>
           <form id="apply-form" class="modal-form">
             <div class="form-row-2">
@@ -292,12 +368,39 @@
             <p id="apply-error" class="form-error" hidden></p>
             <div class="modal-actions">
               <button class="btn btn-ghost" data-close-modal="detail-modal" type="button">Închide</button>
-              <button class="btn btn-primary" type="submit">Trimite aplicația</button>
+              <button id="apply-submit-btn" class="btn btn-primary" type="submit">Trimite aplicația</button>
             </div>
           </form>
         </div>
 
-        <div id="applied-confirmation" class="applied-box" hidden></div>
+        <!-- Candidat: aplicație deja trimisă -->
+        <div id="applied-confirmation" class="applied-box" hidden>
+          <div class="applied-header">
+            <strong>Statusul aplicației tale:</strong>
+            <span id="applied-status-badge" class="badge badge-pending">În așteptare</span>
+          </div>
+          <p id="applied-summary" class="applied-summary"></p>
+          <div class="modal-actions">
+            <button id="withdraw-app-btn" class="btn btn-danger-outline btn-sm" type="button">
+              Retrage aplicația
+            </button>
+            <button class="btn btn-ghost btn-sm" data-close-modal="detail-modal" type="button">Închide</button>
+          </div>
+        </div>
+
+        <!-- Angajator: inbox aplicații primite -->
+        <div id="owner-inbox" class="owner-inbox" hidden>
+          <div class="owner-inbox-header">
+            <h3 id="owner-inbox-title">Aplicații primite (0)</h3>
+            <button id="owner-delete-job-btn" class="btn btn-danger-outline btn-sm" type="button">
+              Șterge anunțul
+            </button>
+          </div>
+          <div id="applicants-list" class="applicants-list"></div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost btn-sm" data-close-modal="detail-modal" type="button">Închide</button>
+          </div>
+        </div>
       </div>
     </div>
 
