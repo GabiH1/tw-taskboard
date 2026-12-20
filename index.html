@@ -2,33 +2,46 @@
 <html lang="ro">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MiniJoburi — Joburi de câteva ore sau zile</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#059669" />
+    <title>MiniJobs — Joburi de câteva ore sau zile</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header class="topbar">
       <div class="container topbar-inner">
-        <div class="brand">
+        <a href="#top" class="brand" aria-label="MiniJobs acasă">
           <span class="brand-mark" aria-hidden="true">MJ</span>
-          <div>
-            <h1>MiniJoburi</h1>
-            <p class="subtitle">Joburi de câteva ore sau zile, de la persoane fizice și companii</p>
-          </div>
-        </div>
+          <span class="brand-text">
+            <span class="brand-name">MiniJobs</span>
+            <span class="brand-sub">Ore sau zile · Pers. fizice &amp; companii</span>
+          </span>
+        </a>
+
         <div class="topbar-actions">
-          <button id="theme-toggle" class="btn btn-ghost btn-sm" type="button" aria-label="Schimbă tema">
-            Temă: Luminos
+          <button
+            id="theme-toggle"
+            class="icon-btn theme-btn"
+            type="button"
+            aria-label="Schimbă tema"
+            title="Schimbă tema"
+          >
+            🌙
           </button>
+
           <div id="user-pill" class="user-pill" hidden>
             <span id="user-name" class="user-name"></span>
-            <button id="logout-btn" class="btn btn-ghost btn-sm" type="button">Ieșire</button>
+            <button id="logout-btn" class="btn-link-muted" type="button" aria-label="Ieșire din cont">
+              Ieșire
+            </button>
           </div>
+
           <button id="open-auth-modal" class="btn btn-ghost btn-sm" type="button">
-            Autentificare
+            Cont
           </button>
+
           <button id="open-post-modal" class="btn btn-primary btn-sm" type="button">
-            + Publică un minijob
+            + Publică
           </button>
         </div>
       </div>
@@ -43,20 +56,37 @@
       </div>
     </div>
 
-    <main class="container main-content">
+    <main id="top" class="container main-content">
+      <section class="hero" aria-label="Prezentare MiniJobs">
+        <div class="hero-copy">
+          <h1>Joburi de câteva ore sau zile, aproape de tine</h1>
+          <p class="hero-subtitle">
+            Pentru studenți, persoane fizice și companii — găsești rapid o colaborare și aplici în 30 de secunde.
+          </p>
+        </div>
+
+        <div class="quick-chips" role="group" aria-label="Filtre rapide">
+          <button class="quick-chip" data-quick="urgent" type="button">⚡ Urgente</button>
+          <button class="quick-chip" data-quick="hours" type="button">⏱ Câteva ore</button>
+          <button class="quick-chip" data-quick="remote" type="button">💻 Remote</button>
+          <button class="quick-chip" data-quick="company" type="button">🏢 Companii</button>
+          <button class="quick-chip" data-quick="individual" type="button">👤 Persoane fizice</button>
+        </div>
+      </section>
+
       <section class="stats-grid" aria-label="Statistici platformă">
         <div class="stat-card">
-          <span class="stat-label">Minijoburi active</span>
+          <span class="stat-label">Anunțuri</span>
           <strong id="stat-total" class="stat-value">0</strong>
-          <span id="stat-breakdown" class="stat-hint">0 pers. fizice · 0 companii</span>
+          <span id="stat-breakdown" class="stat-hint">0 pers. · 0 firme</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Câștig mediu estimat</span>
+          <span class="stat-label">Medie plată</span>
           <strong id="stat-avg-pay" class="stat-value">0 RON</strong>
-          <span class="stat-hint">pe misiune / tură</span>
+          <span class="stat-hint">pe misiune</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Aplicațiile tale</span>
+          <span class="stat-label">Aplicații</span>
           <strong id="stat-applied" class="stat-value">0</strong>
           <span id="stat-saved" class="stat-hint">0 salvate</span>
         </div>
@@ -65,7 +95,7 @@
       <section class="controls-panel" aria-label="Căutare și filtrare">
         <div class="tabs" role="tablist" aria-label="Vizualizări">
           <button class="tab-btn active" data-tab="all" role="tab" aria-selected="true" type="button">
-            Toate anunțurile
+            Toate
           </button>
           <button class="tab-btn" data-tab="saved" role="tab" aria-selected="false" type="button">
             Salvate (<span id="tab-saved-count">0</span>)
@@ -79,19 +109,33 @@
         </div>
 
         <div class="search-row">
-          <input
-            id="search-input"
-            type="search"
-            placeholder="Caută după titlu, oraș, activitate (ex: mutare, promoter, remote, gazon)..."
-          />
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Caută: mutare, promoter, remote, Cluj..."
+              autocomplete="off"
+            />
+          </div>
+          <button
+            id="toggle-filters-btn"
+            class="btn btn-ghost filters-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="filters-drawer"
+          >
+            Filtre <span id="active-filters-badge" class="filter-count-badge" hidden>0</span>
+          </button>
+        </div>
+
+        <div id="filters-drawer" class="filters-drawer">
           <select id="sort-select" aria-label="Sortare">
             <option value="newest">Cele mai noi</option>
             <option value="pay-desc">Plată descrescătoare</option>
             <option value="shortest">Durată cea mai scurtă</option>
           </select>
-        </div>
 
-        <div class="filters-row">
           <select id="filter-poster" aria-label="Tip angajator">
             <option value="all">Toți angajatorii</option>
             <option value="individual">Persoană fizică</option>
@@ -126,7 +170,7 @@
       <section id="jobs-grid" class="jobs-grid" aria-live="polite"></section>
 
       <div id="empty-state" class="empty-state" hidden>
-        <h3 id="empty-title">Niciun minijob nu corespunde filtrelor</h3>
+        <h3 id="empty-title">Niciun job nu corespunde filtrelor</h3>
         <p id="empty-desc">Încearcă să ștergi un filtru sau publică chiar tu un anunț nou.</p>
       </div>
     </main>
@@ -134,10 +178,11 @@
     <!-- Modal: Autentificare / Înregistrare -->
     <div id="auth-modal" class="modal-backdrop" hidden>
       <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <div class="modal-header">
           <div>
-            <h2 id="auth-modal-title">Cont MiniJoburi</h2>
-            <p class="modal-subtitle">Autentifică-te pentru a publica anunțuri, a aplica și a gestiona candidații.</p>
+            <h2 id="auth-modal-title">Cont MiniJobs</h2>
+            <p class="modal-subtitle">Publică anunțuri, aplică rapid și gestionează candidații.</p>
           </div>
           <button class="icon-btn" data-close-modal="auth-modal" type="button" aria-label="Închide">
             ✕
@@ -179,8 +224,12 @@
     <!-- Modal: Publică un minijob -->
     <div id="post-modal" class="modal-backdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="post-modal-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <div class="modal-header">
-          <h2 id="post-modal-title">Publică un minijob</h2>
+          <div>
+            <h2 id="post-modal-title">Publică un job</h2>
+            <p class="modal-subtitle">Găsește un candidat serios în câteva ore.</p>
+          </div>
           <button class="icon-btn" data-close-modal="post-modal" type="button" aria-label="Închide">
             ✕
           </button>
@@ -318,10 +367,11 @@
     <!-- Modal: Detalii job, Aplicare rapidă & Inbox angajator -->
     <div id="detail-modal" class="modal-backdrop" hidden>
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+        <div class="sheet-handle" aria-hidden="true"></div>
         <div class="modal-header">
-          <div>
+          <div class="detail-header-copy">
             <div id="detail-badges" class="badges-row"></div>
-            <h2 id="detail-title">Detalii minijob</h2>
+            <h2 id="detail-title">Detalii job</h2>
           </div>
           <button class="icon-btn" data-close-modal="detail-modal" type="button" aria-label="Închide">
             ✕
@@ -332,7 +382,7 @@
 
         <!-- Nelogat -->
         <div id="apply-auth-prompt" class="auth-prompt-box" hidden>
-          <p>Pentru a aplica la acest minijob, intră în contul tău sau creează unul în 20 de secunde.</p>
+          <p>Pentru a aplica la acest job, intră în contul tău sau creează unul în 20 de secunde.</p>
           <div class="modal-actions">
             <button class="btn btn-ghost" data-close-modal="detail-modal" type="button">Închide</button>
             <button id="detail-login-btn" class="btn btn-primary" type="button">

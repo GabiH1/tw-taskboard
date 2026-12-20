@@ -166,6 +166,10 @@ test('filterJobs filters by posterType, duration, city, search, saved, applied a
   const hourJobs = filterJobs(DEFAULT_JOBS, { duration: 'hours' });
   assert.ok(hourJobs.every((j) => j.durationGroup === 'hours'));
 
+  const urgentJobs = filterJobs(DEFAULT_JOBS, { urgentOnly: true });
+  assert.ok(urgentJobs.length > 0);
+  assert.ok(urgentJobs.every((j) => j.urgent === true));
+
   const search = filterJobs(DEFAULT_JOBS, { query: 'gazon' });
   assert.equal(search.length, 1);
   assert.equal(search[0].id, 'job-6');

@@ -1,6 +1,6 @@
-# MiniJoburi
+# MiniJobs
 
-Platformă web pentru **minijoburi** (misiuni de câteva ore sau câteva zile) postate de **persoane fizice** și **companii** — gândită în special pentru studenți.
+Platformă web pentru **joburi scurte** (misiuni de câteva ore sau câteva zile) postate de **persoane fizice** și **companii** — gândită în special pentru studenți, optimizată atât pentru desktop cât și pentru mobil.
 
 ## Funcționalități
 - **Bază de date reală (Supabase PostgreSQL) + Row Level Security (RLS)** pentru `profiles`, `jobs`, `applications` și `saved_jobs`.
@@ -8,6 +8,7 @@ Platformă web pentru **minijoburi** (misiuni de câteva ore sau câteva zile) p
 - **Căutare, filtrare și sortare** după cuvânt cheie, tip angajator, durată, categorie și oraș (`Remote` inclus).
 - **Flux complet candidat:** salvare favorite, aplicare reală cu mesaj și contact, urmărire status (`În așteptare` / `Acceptată` / `Respinsă`) și retragere aplicație.
 - **Inbox angajator (`Anunțurile mele`):** vizualizare candidați înscriși, **Acceptă / Respinge**, și ștergere anunț.
+- **Interfață mobile-first:** hero cu filtre rapide (`Urgente`, `Câteva ore`, `Remote`, `Companii`, `Persoane fizice`), filtre pliabile pe mobil și modale tip bottom-sheet.
 - **Mod demo local automat:** dacă variabilele `VITE_SUPABASE_URL` și `VITE_SUPABASE_ANON_KEY` lipsesc, aplicația rulează fără erori folosind `localStorage`.
 
 ## Rulare locală

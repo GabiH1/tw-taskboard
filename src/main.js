@@ -22,7 +22,8 @@ import {
   sortJobs
 } from './jobs.js';
 
-const THEME_KEY = 'minijoburi-theme-v1';
+const THEME_KEY = 'minijobs-theme-v1';
+const LEGACY_THEME_KEY = 'minijoburi-theme-v1';
 
 let currentUser = null;
 let jobs = [];
@@ -41,6 +42,7 @@ const filters = {
   duration: 'all',
   category: 'all',
   city: 'all',
+  urgentOnly: false,
   sortBy: 'newest'
 };
 
@@ -61,7 +63,11 @@ const tabAppliedCount = document.querySelector('#tab-applied-count');
 const tabMyJobsCount = document.querySelector('#tab-myjobs-count');
 
 const tabButtons = document.querySelectorAll('.tab-btn');
+const quickChips = document.querySelectorAll('.quick-chip');
 const searchInput = document.querySelector('#search-input');
+const toggleFiltersBtn = document.querySelector('#toggle-filters-btn');
+const activeFiltersBadge = document.querySelector('#active-filters-badge');
+const filtersDrawer = document.querySelector('#filters-drawer');
 const sortSelect = document.querySelector('#sort-select');
 const filterPoster = document.querySelector('#filter-poster');
 const filterDuration = document.querySelector('#filter-duration');
@@ -125,9 +131,19 @@ function showToast(message) {
 }
 
 function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  themeToggle.textContent = theme === 'dark' ? 'Temă: Întunecat' : 'Temă: Luminos';
-  localStorage.setItem(THEME_KEY, theme);
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = normalized;
+  themeToggle.textContent = normalized === 'dark' ? '☀️' : '🌙';
+  themeToggle.setAttribute(
+    'aria-label',
+    normalized === 'dark' ? 'Comută la tema luminoasă' : 'Comută la tema întunecată'
+  );
+  localStorage.setItem(THEME_KEY, normalized);
+}
+
+function syncBodyScrollLock() {
+  const anyOpen = !authModal.hidden || !postModal.hidden || !detailModal.hidden;
+  document.body.classList.toggle('modal-open', anyOpen);
 }
 
 function formatDateRo(iso) {
@@ -171,7 +187,7 @@ function populateCategoryOptions() {
 }
 
 function populateCityFilter() {
-  const previous = filterCity.value;
+  const previous = filters.city !== 'all' ? filters.city : filterCity.value;
   const cities = [...new Set(jobs.map((j) => j.city))].sort((a, b) => a.localeCompare(b, 'ro'));
 
   filterCity.innerHTML = '<option value="all">Toate orașele</option>';
@@ -183,6 +199,38 @@ function populateCityFilter() {
   }
   if (cities.includes(previous)) {
     filterCity.value = previous;
+  } else if (filters.city !== 'all') {
+    filters.city = 'all';
+    filterCity.value = 'all';
+  }
+}
+
+function countActiveFilters() {
+  let count = 0;
+  if (filters.posterType !== 'all') count += 1;
+  if (filters.duration !== 'all') count += 1;
+  if (filters.category !== 'all') count += 1;
+  if (filters.city !== 'all') count += 1;
+  if (filters.urgentOnly) count += 1;
+  if (filters.sortBy !== 'newest') count += 1;
+  return count;
+}
+
+function syncFilterIndicators() {
+  const activeCount = countActiveFilters();
+  activeFiltersBadge.textContent = String(activeCount);
+  activeFiltersBadge.hidden = activeCount === 0;
+
+  for (const chip of quickChips) {
+    const type = chip.dataset.quick;
+    let isActive = false;
+    if (type === 'urgent') isActive = filters.urgentOnly;
+    if (type === 'hours') isActive = filters.duration === 'hours';
+    if (type === 'remote') isActive = filters.city.toLowerCase() === 'remote';
+    if (type === 'company') isActive = filters.posterType === 'company';
+    if (type === 'individual') isActive = filters.posterType === 'individual';
+    chip.classList.toggle('active', isActive);
+    chip.setAttribute('aria-pressed', String(isActive));
   }
 }
 
@@ -211,7 +259,7 @@ function renderStats() {
   const myJobsCount = jobs.filter((job) => job.isOwner).length;
 
   statTotal.textContent = String(stats.total);
-  statBreakdown.textContent = `${stats.individuals} pers. fizice · ${stats.companies} companii`;
+  statBreakdown.textContent = `${stats.individuals} pers. · ${stats.companies} firme`;
   statAvgPay.textContent = `${stats.avgPay} RON`;
   statApplied.textContent = String(stats.appliedCount);
   statSaved.textContent = `${savedIds.length} salvate`;
@@ -221,12 +269,13 @@ function renderStats() {
 }
 
 function renderJobs() {
+  syncFilterIndicators();
   const appliedIds = myApplications.map((a) => a.jobId);
   const filtered = filterJobs(jobs, filters, savedIds, appliedIds, currentUser?.id || null);
   const visible = sortJobs(filtered, filters.sortBy);
 
   resultsCount.textContent =
-    visible.length === 1 ? '1 minijob găsit' : `${visible.length} minijoburi găsite`;
+    visible.length === 1 ? '1 job găsit' : `${visible.length} joburi găsite`;
 
   jobsGrid.innerHTML = '';
   emptyState.hidden = visible.length > 0;
@@ -234,12 +283,12 @@ function renderJobs() {
   if (visible.length === 0) {
     if (filters.tab === 'my-jobs' && !currentUser) {
       emptyTitle.textContent = 'Autentifică-te pentru a vedea anunțurile tale';
-      emptyDesc.textContent = 'Aici apar minijoburile publicate de tine și candidații care au aplicat.';
+      emptyDesc.textContent = 'Aici apar joburile publicate de tine și candidații care au aplicat.';
     } else if (filters.tab === 'applied' && !currentUser) {
       emptyTitle.textContent = 'Autentifică-te pentru a vedea aplicațiile tale';
       emptyDesc.textContent = 'Intră în cont pentru a urmări statusul aplicațiilor trimise.';
     } else {
-      emptyTitle.textContent = 'Niciun minijob nu corespunde filtrelor';
+      emptyTitle.textContent = 'Niciun job nu corespunde filtrelor';
       emptyDesc.textContent = 'Încearcă să ștergi un filtru sau publică chiar tu un anunț nou.';
     }
     return;
@@ -289,7 +338,7 @@ function renderJobs() {
 
     const poster = document.createElement('p');
     poster.className = 'job-poster';
-    poster.textContent = `Postat de ${job.posterName} · ${job.schedule}`;
+    poster.textContent = `Postat de ${job.posterName}`;
 
     const desc = document.createElement('p');
     desc.className = 'job-desc';
@@ -301,7 +350,9 @@ function renderJobs() {
     durSpan.textContent = `⏱ ${job.durationLabel}`;
     const citySpan = document.createElement('span');
     citySpan.textContent = `📍 ${job.city}`;
-    meta.append(durSpan, citySpan);
+    const schedSpan = document.createElement('span');
+    schedSpan.textContent = `🗓 ${job.schedule}`;
+    meta.append(durSpan, citySpan, schedSpan);
 
     const footer = document.createElement('div');
     footer.className = 'card-footer';
@@ -377,12 +428,13 @@ function openAuthModal(mode = 'login') {
   setAuthMode(mode);
   authForm.reset();
   authModal.hidden = false;
+  syncBodyScrollLock();
 }
 
 function openPostModal() {
   if (!currentUser) {
     pendingAction = { type: 'post' };
-    showToast('Autentifică-te pentru a publica un minijob.');
+    showToast('Autentifică-te pentru a publica un job.');
     openAuthModal('login');
     return;
   }
@@ -392,6 +444,7 @@ function openPostModal() {
     postPosterName.value = currentUser.fullName;
   }
   postModal.hidden = false;
+  syncBodyScrollLock();
 }
 
 function renderOwnerInbox(job) {
@@ -526,12 +579,14 @@ function openDetailModal(jobId) {
   }
 
   detailModal.hidden = false;
+  syncBodyScrollLock();
 }
 
 function closeModal(modalId) {
   const modal = document.getElementById(modalId);
   if (modal) modal.hidden = true;
   if (modalId === 'detail-modal') activeJobId = null;
+  syncBodyScrollLock();
 }
 
 async function handleToggleSave(jobId, currentlySaved) {
@@ -582,6 +637,34 @@ for (const btn of tabButtons) {
   });
 }
 
+for (const chip of quickChips) {
+  chip.addEventListener('click', () => {
+    const type = chip.dataset.quick;
+    if (type === 'urgent') {
+      filters.urgentOnly = !filters.urgentOnly;
+    } else if (type === 'hours') {
+      filters.duration = filters.duration === 'hours' ? 'all' : 'hours';
+      filterDuration.value = filters.duration;
+    } else if (type === 'remote') {
+      filters.city = filters.city.toLowerCase() === 'remote' ? 'all' : 'Remote';
+      const hasRemoteOption = [...filterCity.options].some((o) => o.value === 'Remote');
+      filterCity.value = filters.city === 'Remote' && hasRemoteOption ? 'Remote' : 'all';
+    } else if (type === 'company') {
+      filters.posterType = filters.posterType === 'company' ? 'all' : 'company';
+      filterPoster.value = filters.posterType;
+    } else if (type === 'individual') {
+      filters.posterType = filters.posterType === 'individual' ? 'all' : 'individual';
+      filterPoster.value = filters.posterType;
+    }
+    renderJobs();
+  });
+}
+
+toggleFiltersBtn.addEventListener('click', () => {
+  const isOpen = filtersDrawer.classList.toggle('open');
+  toggleFiltersBtn.setAttribute('aria-expanded', String(isOpen));
+});
+
 searchInput.addEventListener('input', () => {
   filters.query = searchInput.value;
   renderJobs();
@@ -618,6 +701,7 @@ resetFiltersBtn.addEventListener('click', () => {
   filters.duration = 'all';
   filters.category = 'all';
   filters.city = 'all';
+  filters.urgentOnly = false;
   filters.sortBy = 'newest';
 
   searchInput.value = '';
@@ -743,7 +827,7 @@ postForm.addEventListener('submit', async (event) => {
     );
     closeModal('post-modal');
     await refreshData();
-    showToast('Minijob publicat cu succes!');
+    showToast('Job publicat cu succes!');
   } catch (err) {
     postError.textContent = err.message || 'Nu am putut publica anunțul.';
     postError.hidden = false;
@@ -805,7 +889,7 @@ ownerDeleteJobBtn.addEventListener('click', async () => {
 
 async function init() {
   populateCategoryOptions();
-  applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+  applyTheme(localStorage.getItem(THEME_KEY) || localStorage.getItem(LEGACY_THEME_KEY) || 'light');
   currentUser = await getCurrentUser();
   await refreshData();
 

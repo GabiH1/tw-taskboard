@@ -415,6 +415,9 @@ export function filterJobs(jobs, filters, savedIds = [], appliedIds = [], curren
       const ownsJob = Boolean(job.isOwner || (currentUserId && job.userId === currentUserId));
       if (!ownsJob) return false;
     }
+    if (filters.urgentOnly && !job.urgent) {
+      return false;
+    }
     if (filters.posterType && filters.posterType !== 'all' && job.posterType !== filters.posterType) {
       return false;
     }
